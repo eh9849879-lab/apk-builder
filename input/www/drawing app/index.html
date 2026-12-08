@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>DrawMotion 🎬</title>
+    <style>
+        :root {
+            --bg: #0D0D0D;
+            --surface: #1A1A1A;
+            --surface2: #252525;
+            --text: #EEEEEE;
+            --text2: #AAAAAA;
+            --accent: #6C5CE7;
+            --accent-l: #A29BFE;
+            --danger: #E74C3C;
+            --success: #2ECC71;
+            --r-card: 12px;
+            --r-btn: 8px;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            background: var(--bg);
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* ---------- Generic UI ---------- */
+        .btn {
+            border: none;
+            border-radius: var(--r-btn);
+            padding: 12px 18px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #fff;
+            background: var(--accent);
+            transition: .15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+        .btn:active {
+            transform: scale(.96);
+        }
+        .btn.secondary {
+            background: var(--surface2);
+            color: var(--text);
+        }
+        .btn.danger {
+            background: var(--danger);
+        }
+        .btn.success {
+            background: var(--success);
+        }
+        .btn.ghost {
+            background: transparent;
+            color: var(--text2);
+        }
+        .btn.block {
+            width: 100%;
+        }
+        .icon-btn {
+            background: var(--surface2);
+            border: none;
+            color: var(--text);
+            width: 42px;
+            height: 42px;
+            border-radius: var(--r-btn);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: .15s;
+        }
+        .icon-btn:active {
+            transform: scale(.9);
+        }
+        .icon-btn.active {
+            background: var(--accent);
+        }
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            background: var(--surface2);
+            border: 1px solid #333;
+            border-radius: var(--r-btn);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+        }
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text2);
+            margin: 16px 0 6px;
+        }
+        .divider {
+            height: 1px;
+            background: #2a2a2a;
+            margin: 16px 0;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: var(--surface);
+            border-bottom: 1px solid #2a2a2a;
+            flex-shrink: 0;
+        }
+        .header .title {
+            font-size: 20px;
+            font-weight: 700;
+            flex: 1;
+        }
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* ---------- Start ---------- */
+        .logo {
+            font-size: 36px;
+            font-weight: 800;
+            text-align: center;
+            margin-top: 20px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-l));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .tagline {
+            text-align: center;
+            color: var(--text2);
+            font-size: 14px;
+            margin: 6px 0 24px;
+        }
+        .project-card {
+            background: var(--surface);
+            border-radius: var(--r-card);
+            padding: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            cursor: pointer;
+            border: 1px solid #232323;
+        }
+        .project-card:active {
+            background: var(--surface2);
+        }
+        .project-thumb {
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            background: #000;
+            object-fit: contain;
+            flex-shrink: 0;
+            border: 1px solid #333;
+        }
+        .project-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .project-info h3 {
+            font-size: 16px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .project-info p {
+            font-size: 12px;
+            color: var(--text2);
+            margin-top: 4px;
+        }
+        .empty {
+            text-align: center;
+            color: var(--text2);
+            padding: 40px 20px;
+            font-size: 14px;
+        }
+
+        /* ---------- Studio ---------- */
+        #studioScreen {
+            background: #141414;
+        }
+        .studio-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        .studio-top .name {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .canvas-wrap {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0a0a0a;
+        }
+        #canvasStage {
+            position: relative;
+            transform-origin: center;
+            box-shadow: 0 0 0 1px #333;
+        }
+        #canvasStage canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+            touch-action: none;
+        }
+        #bgCanvas {
+            position: relative !important;
+        }
+        .checker {
+            background-image:
+                linear-gradient(45deg, #2a2a2a 25%, transparent 25%),
+                linear-gradient(-45deg, #2a2a2a 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #2a2a2a 75%),
+                linear-gradient(-45deg, transparent 75%, #2a2a2a 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+        }
+
+        /* toolbar */
+        .toolbar {
+            display: flex;
+            gap: 6px;
+            padding: 8px 10px;
+            background: var(--surface);
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+        .toolbar::-webkit-scrollbar {
+            display: none;
+        }
+        .tool-row2 {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 8px 10px;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        .size-slider {
+            flex: 1;
+            min-width: 80px;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: var(--surface2);
+            border-radius: 3px;
+            padding: 0;
+            border: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+        .color-swatch {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--r-btn);
+            border: 2px solid #444;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* playback */
+        .playback {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 8px;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        .frame-counter {
+            font-size: 13px;
+            color: var(--text2);
+            min-width: 56px;
+            text-align: center;
+        }
+
+        /* timeline */
+        .timeline {
+            display: flex;
+            gap: 6px;
+            padding: 8px 10px;
+            background: #0f0f0f;
+            overflow-x: auto;
+            flex-shrink: 0;
+            align-items: center;
+        }
+        .timeline::-webkit-scrollbar {
+            height: 4px;
+        }
+        .timeline::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 2px;
+        }
+        .tl-frame {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            background: #000;
+            border: 2px solid #333;
+            flex-shrink: 0;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .tl-frame.active {
+            border-color: var(--accent);
+        }
+        .tl-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .tl-frame .num {
+            position: absolute;
+            bottom: 1px;
+            right: 3px;
+            font-size: 9px;
+            color: #fff;
+            background: rgba(0, 0, 0, .6);
+            padding: 0 3px;
+            border-radius: 3px;
+        }
+        .tl-add {
+            width: 42px;
+            height: 56px;
+            border-radius: 8px;
+            background: var(--surface2);
+            border: none;
+            color: var(--accent-l);
+            font-size: 24px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        /* modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal {
+            background: var(--surface);
+            border-radius: var(--r-card);
+            padding: 20px;
+            width: 100%;
+            max-width: 340px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal h3 {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .color-dot {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #333;
+        }
+        .color-dot.sel {
+            border-color: #fff;
+        }
+
+        /* preview */
+        #previewScreen {
+            background: #000;
+        }
+        .preview-canvas-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        #previewCanvas {
+            max-width: 100%;
+            max-height: 100%;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, .6);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface2);
+            color: var(--text);
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 14px;
+            z-index: 200;
+            opacity: 0;
+            transition: .3s;
+            pointer-events: none;
+            border: 1px solid #333;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .row>* {
+            flex: 1;
+        }
+        .spin {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #333;
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: sp 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes sp {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ---------- PROGRESS OVERLAY ---------- */
+        #progressOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 150;
+            padding: 30px;
+        }
+        #progressOverlay.active {
+            display: flex;
+        }
+        #progressOverlay .modal {
+            background: var(--surface);
+            border-radius: var(--r-card);
+            padding: 32px 24px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+        }
+        #progressOverlay .modal h3 {
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+        #progressOverlay .modal p {
+            color: var(--text2);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: var(--surface2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 12px 0 8px;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-l));
+            border-radius: 3px;
+            transition: width .3s ease;
+        }
+        .progress-label {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            margin-top: 4px;
+        }
+        .progress-status {
+            color: var(--text2);
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        /* ---------- DOWNLOAD COMPLETE ---------- */
+        #downloadComplete {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 160;
+            padding: 20px;
+        }
+        #downloadComplete.active {
+            display: flex;
+        }
+        #downloadComplete .modal {
+            background: var(--surface);
+            border-radius: var(--r-card);
+            padding: 32px 24px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+        }
+        #downloadComplete .modal .check {
+            font-size: 52px;
+            margin-bottom: 8px;
+        }
+        #downloadComplete .modal h3 {
+            font-size: 22px;
+            color: var(--success);
+            margin-bottom: 4px;
+        }
+        #downloadComplete .modal .sub {
+            color: var(--text2);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        #downloadComplete .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        #downloadComplete .btn-row .btn {
+            flex: 1;
+        }
+        #downloadComplete .btn-row .btn.secondary {
+            background: var(--surface2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============ START SCREEN ============ -->
+    <div class="screen active" id="startScreen">
+        <div class="content">
+            <div class="logo">🎬 DrawMotion</div>
+            <div class="tagline">Frame-by-frame animation studio</div>
+            <button class="btn block" onclick="goNewProject()">＋ Create Animation</button>
+            <div class="divider"></div>
+            <label style="margin-top:0">My Projects</label>
+            <div id="projectList"></div>
+            <div class="divider"></div>
+            <button class="btn ghost block" onclick="nav('settings')">⚙ Settings</button>
+        </div>
+    </div>
+
+    <!-- ============ NEW PROJECT ============ -->
+    <div class="screen" id="newProjectScreen">
+        <div class="header">
+            <button class="icon-btn" onclick="nav('start')">‹</button>
+            <div class="title">Create Project</div>
+        </div>
+        <div class="content">
+            <label>Project Name</label>
+            <input id="npName" placeholder="My Animation" value="My Animation" />
+            <label>Canvas Size</label>
+            <select id="npSize">
+                <option value="1080x1920">1080 × 1920 (Portrait)</option>
+                <option value="1920x1080">1920 × 1080 (Landscape)</option>
+                <option value="1080x1080" selected>1080 × 1080 (Square)</option>
+                <option value="800x600">800 × 600</option>
+                <option value="512x512">512 × 512</option>
+            </select>
+            <label>FPS</label>
+            <select id="npFps">
+                <option value="8">8</option>
+                <option value="12" selected>12</option>
+                <option value="24">24</option>
+                <option value="30">30</option>
+                <option value="60">60</option>
+            </select>
+            <label>Background</label>
+            <select id="npBg">
+                <option value="transparent">Transparent</option>
+                <option value="white" selected>White</option>
+                <option value="black">Black</option>
+                <option value="lightgray">Light Gray</option>
+            </select>
+            <div class="divider"></div>
+            <button class="btn block" onclick="createProject()">✨ CREATE</button>
+        </div>
+    </div>
+
+    <!-- ============ STUDIO ============ -->
+    <div class="screen" id="studioScreen">
+        <div class="studio-top">
+            <button class="icon-btn" onclick="exitStudio()">‹</button>
+            <span class="name" id="studioName">My Animation</span>
+            <button class="icon-btn" onclick="undo()" title="Undo">↩</button>
+            <button class="icon-btn" onclick="redo()" title="Redo">↪</button>
+            <button class="icon-btn" onclick="saveCurrent(true)" title="Save">💾</button>
+            <button class="icon-btn" onclick="openPreview()" title="Preview">▶</button>
+            <button class="icon-btn" onclick="nav('export')" title="Export">📤</button>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+            <div id="canvasStage">
+                <canvas id="bgCanvas"></canvas>
+                <canvas id="onionCanvas"></canvas>
+                <canvas id="drawCanvas"></canvas>
+            </div>
+        </div>
+
+        <div class="toolbar" id="toolbar">
+            <button class="icon-btn" data-tool="pan" onclick="setTool('pan')">✋</button>
+            <button class="icon-btn active" data-tool="brush" onclick="setTool('brush')">🖌️</button>
+            <button class="icon-btn" data-tool="pencil" onclick="setTool('pencil')">✏️</button>
+            <button class="icon-btn" data-tool="eraser" onclick="setTool('eraser')">🧽</button>
+            <button class="icon-btn" data-tool="fill" onclick="setTool('fill')">🎨</button>
+            <button class="icon-btn" data-tool="line" onclick="setTool('line')">📏</button>
+            <button class="icon-btn" data-tool="rectangle" onclick="setTool('rectangle')">▭</button>
+            <button class="icon-btn" data-tool="circle" onclick="setTool('circle')">◯</button>
+            <button class="icon-btn" onclick="resetView()">🔍</button>
+        </div>
+
+        <div class="tool-row2">
+            <input type="range" class="size-slider" id="sizeSlider" min="1" max="40" value="6" oninput="onSize(this.value)" />
+            <span id="sizeLabel" style="font-size:12px;color:var(--text2);width:34px;">6px</span>
+            <div class="color-swatch" id="colorSwatch" style="background:#6C5CE7" onclick="openColorPicker()"></div>
+            <button class="icon-btn" id="onionBtn" onclick="toggleOnion()" title="Onion Skin">👻</button>
+            <button class="icon-btn" onclick="clearFrame()" title="Clear Frame">🗑️</button>
+        </div>
+
+        <div class="playback">
+            <button class="icon-btn" onclick="prevFrame()">◀</button>
+            <button class="btn" id="playBtn" onclick="togglePlay()" style="padding:10px 20px;">▶ PLAY</button>
+            <button class="icon-btn" onclick="nextFrame()">▶</button>
+            <span class="frame-counter" id="frameCounter">1 / 1</span>
+        </div>
+
+        <div class="timeline" id="timeline"></div>
+    </div>
+
+    <!-- ============ PREVIEW ============ -->
+    <div class="screen" id="previewScreen">
+        <div class="header" style="background:transparent;border:none;">
+            <button class="icon-btn" onclick="closePreview()">‹</button>
+            <div class="title">Preview</div>
+            <button class="btn" onclick="togglePreviewPlay()" id="pvPlayBtn">⏸ Pause</button>
+        </div>
+        <div class="preview-canvas-wrap">
+            <canvas id="previewCanvas"></canvas>
+        </div>
+    </div>
+
+    <!-- ============ EXPORT ============ -->
+    <div class="screen" id="exportScreen">
+        <div class="header">
+            <button class="icon-btn" onclick="nav('studio')">‹</button>
+            <div class="title">Export</div>
+        </div>
+        <div class="content">
+            <label>Format</label>
+            <select id="exFormat">
+                <option value="gif">Animated GIF</option>
+                <option value="png">PNG Sequence</option>
+                <!-- WebM removed due to Android WebView compatibility -->
+            </select>
+            <label>Resolution</label>
+            <select id="exRes">
+                <option value="1">Original</option>
+                <option value="0.5">50%</option>
+                <option value="0.25">25%</option>
+            </select>
+            <label>FPS</label>
+            <select id="exFps">
+                <option value="0">Project FPS</option>
+                <option value="8">8</option>
+                <option value="12">12</option>
+                <option value="24">24</option>
+                <option value="30">30</option>
+            </select>
+            <div class="divider"></div>
+            <button class="btn success block" onclick="doExport()">📤 EXPORT</button>
+            <div id="exportStatus" style="text-align:center;margin-top:16px;color:var(--text2);font-size:13px;"></div>
+        </div>
+    </div>
+
+    <!-- ============ SETTINGS ============ -->
+    <div class="screen" id="settingsScreen">
+        <div class="header">
+            <button class="icon-btn" onclick="nav('start')">‹</button>
+            <div class="title">Settings</div>
+        </div>
+        <div class="content">
+            <label>Default FPS</label>
+            <select id="setFps" onchange="saveSettings()">
+                <option value="8">8</option><option value="12">12</option>
+                <option value="24">24</option><option value="30">30</option>
+            </select>
+            <label>Onion Skin Opacity</label>
+            <input type="range" min="10" max="50" id="setOnion" oninput="onOnionOpacity(this.value)" />
+            <div class="divider"></div>
+            <label>Storage</label>
+            <button class="btn danger block" onclick="clearAllData()" style="margin-top:8px;">🗑️ Delete All Projects</button>
+            <div style="text-align:center;color:var(--text2);font-size:12px;margin-top:20px;">DrawMotion v1.0 · Made with 🎬</div>
+        </div>
+    </div>
+
+    <!-- ============ COLOR MODAL ============ -->
+    <div class="modal-overlay" id="colorModal">
+        <div class="modal">
+            <h3>Choose Color</h3>
+            <input type="color" id="customColor" value="#6C5CE7" style="height:48px;padding:4px;" oninput="pickColor(this.value)" />
+            <label>Palette</label>
+            <div class="color-grid" id="colorGrid"></div>
+            <label>Recent</label>
+            <div class="color-grid" id="recentGrid"></div>
+            <div class="divider"></div>
+            <button class="btn block" onclick="closeColorPicker()">Done</button>
+        </div>
+    </div>
+
+    <!-- ============ PROJECT MENU MODAL ============ -->
+    <div class="modal-overlay" id="projMenu">
+        <div class="modal">
+            <h3 id="pmTitle">Project</h3>
+            <button class="btn block" onclick="pmOpen()" style="margin-bottom:10px;">📂 Open</button>
+            <button class="btn secondary block" onclick="pmRename()" style="margin-bottom:10px;">✏️ Rename</button>
+            <button class="btn secondary block" onclick="pmDuplicate()" style="margin-bottom:10px;">📋 Duplicate</button>
+            <button class="btn danger block" onclick="pmDelete()" style="margin-bottom:10px;">🗑️ Delete</button>
+            <button class="btn ghost block" onclick="closeModal('projMenu')">Cancel</button>
+        </div>
+    </div>
+
+    <!-- ============ PROGRESS OVERLAY ============ -->
+    <div id="progressOverlay">
+        <div class="modal">
+            <h3>⏳ Exporting…</h3>
+            <p id="progressDesc">Preparing your animation</p>
+            <div class="progress-track">
+                <div class="progress-bar" id="progressBar" style="width:0%;"></div>
+            </div>
+            <div class="progress-label" id="progressLabel">0%</div>
+            <div class="progress-status" id="progressStatus">Starting…</div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        /* ==================== STATE ==================== */
+        const LS_KEY = 'drawmotion_projects',
+            LS_SET = 'drawmotion_settings';
+        let projects = [],
+            settings = { defaultFPS: 12, onionOpacity: 25, recentColors: [] };
+        let cur = null;
+        let frameIdx = 0;
+        let tool = { active: 'brush', color: '#6C5CE7', size: 6 };
+        let onionOn = true;
+        let isPlaying = false,
+            playTimer = null;
+        let history = {},
+            redoStack = {};
+        const HISTORY_LIMIT = 30;
+
+        const bg = document.getElementById('bgCanvas');
+        const onion = document.getElementById('onionCanvas');
+        const draw = document.getElementById('drawCanvas');
+        const bgx = bg.getContext('2d'),
+            onx = onion.getContext('2d'),
+            dx = draw.getContext('2d');
+        const stage = document.getElementById('canvasStage');
+
+        let zoom = 1,
+            panX = 0,
+            panY = 0;
+
+        /* ==================== STORAGE ==================== */
+        function load() {
+            try { projects = JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (e) { projects = []; }
+            try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(LS_SET)) || {}); } catch (e) {}
+        }
+
+        function persist() { try { localStorage.setItem(LS_KEY, JSON.stringify(projects)); } catch (e) { toast('⚠️ Storage full!'); } }
+
+        function saveSettings() {
+            settings.defaultFPS = +document.getElementById('setFps').value;
+            localStorage.setItem(LS_SET, JSON.stringify(settings));
+        }
+
+        /* ==================== NAV ==================== */
+        function nav(screen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screen + 'Screen').classList.add('active');
+            if (screen === 'start') renderProjects();
+            if (screen === 'settings') { document.getElementById('setFps').value = settings.defaultFPS;
+                document.getElementById('setOnion').value = settings.onionOpacity; }
+        }
+
+        function goNewProject() {
+            document.getElementById('npName').value = 'My Animation ' + (projects.length + 1);
+            document.getElementById('npFps').value = settings.defaultFPS;
+            nav('newProject');
+        }
+
+        /* ==================== PROJECTS ==================== */
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+        function createProject() {
+            const name = document.getElementById('npName').value.trim() || 'Untitled';
+            const [w, h] = document.getElementById('npSize').value.split('x').map(Number);
+            const fps = +document.getElementById('npFps').value;
+            const bgc = document.getElementById('npBg').value;
+            const p = { id: uid(), name, width: w, height: h, fps, backgroundColor: bgc,
+                frames: [blankFrame()], createdAt: Date.now(), updatedAt: Date.now(), thumbnail: '' };
+            projects.unshift(p);
+            persist();
+            openProject(p.id);
+        }
+
+        function blankFrame() { return { id: uid(), data: '', duration: 0 }; }
+
+        function renderProjects() {
+            const el = document.getElementById('projectList');
+            if (!projects.length) { el.innerHTML = '<div class="empty">No projects yet.<br>Tap “Create Animation” to start! 🎨</div>'; return; }
+            el.innerHTML = '';
+            projects.forEach(p => {
+                const d = document.createElement('div');
+                d.className = 'project-card';
+                d.onclick = () => openProjMenu(p.id);
+                d.innerHTML = `<img class="project-thumb" src="${p.thumbnail||transparentPx()}">
+          <div class="project-info"><h3>${escapeHtml(p.name)}</h3>
+          <p>${p.frames.length} frame${p.frames.length>1?'s':''} · ${p.width}×${p.height} · ${p.fps}fps</p></div>`;
+                el.appendChild(d);
+            });
+        }
+
+        function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } [
+            c
+        ])); }
+
+        function transparentPx() { return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }
+
+        let pmId = null;
+
+        function openProjMenu(id) { pmId = id; const p = projects.find(x => x.id === id); document.getElementById('pmTitle')
+                .textContent = p.name;
+            openModal('projMenu'); }
+
+        function pmOpen() { closeModal('projMenu');
+            openProject(pmId); }
+
+        function pmRename() { const p = projects.find(x => x.id === pmId); const n = prompt('Rename project:', p.name); if (n) { p
+                    .name = n.trim() || p.name;
+                persist();
+                renderProjects(); }
+            closeModal('projMenu'); }
+
+        function pmDuplicate() { const p = projects.find(x => x.id === pmId); const c = JSON.parse(JSON.stringify(p)); c.id =
+                uid();
+            c.name = p.name + ' copy';
+            c.frames.forEach(f => f.id = uid());
+            projects.unshift(c);
+            persist();
+            renderProjects();
+            closeModal('projMenu');
+            toast('Duplicated ✓'); }
+
+        function pmDelete() { if (confirm('Delete this project permanently?')) { projects = projects.filter(x => x.id !== pmId);
+                persist();
+                renderProjects();
+                toast('Deleted'); }
+            closeModal('projMenu'); }
+
+        /* ==================== STUDIO ==================== */
+        function openProject(id) {
+            cur = projects.find(p => p.id === id);
+            if (!cur) return;
+            frameIdx = 0;
+            history = {};
+            redoStack = {};
+            document.getElementById('studioName').textContent = cur.name;
+            setupCanvases();
+            nav('studio');
+            loadFrame(0);
+            renderTimeline();
+            resetView();
+            onionOn = true;
+            updateOnionBtn();
+        }
+
+        function exitStudio() { stopPlay();
+            saveCurrent();
+            nav('start'); }
+
+        function setupCanvases() {
+            [bg, onion, draw].forEach(c => { c.width = cur.width;
+                c.height = cur.height; });
+            bgx.clearRect(0, 0, cur.width, cur.height);
+            stage.classList.remove('checker');
+            if (cur.backgroundColor === 'transparent') { stage.classList.add('checker'); } else {
+                const map = { white: '#ffffff', black: '#000000', lightgray: '#d0d0d0' };
+                bgx.fillStyle = map[cur.backgroundColor] || '#ffffff';
+                bgx.fillRect(0, 0, cur.width, cur.height);
+            }
+        }
+
+        function loadFrame(i) {
+            saveCurrentFramePixels();
+            frameIdx = i;
+            dx.clearRect(0, 0, cur.width, cur.height);
+            const f = cur.frames[i];
+            if (f.data) {
+                const img = new Image();
+                img.onload = () => { dx.drawImage(img, 0, 0);
+                    pushHistoryInit(); };
+                img.src = f.data;
+            } else { pushHistoryInit(); }
+            renderOnion();
+            updateCounter();
+            highlightTimeline();
+        }
+
+        function saveCurrentFramePixels() {
+            if (!cur || frameIdx == null || !cur.frames[frameIdx]) return;
+            cur.frames[frameIdx].data = draw.toDataURL('image/png');
+        }
+
+        function pushHistoryInit() {
+            const fid = cur.frames[frameIdx].id;
+            if (!history[fid]) { history[fid] = [draw.toDataURL('image/png')];
+                redoStack[fid] = []; }
+        }
+
+        function pushHistory() {
+            const fid = cur.frames[frameIdx].id;
+            if (!history[fid]) history[fid] = [];
+            history[fid].push(draw.toDataURL('image/png'));
+            if (history[fid].length > HISTORY_LIMIT) history[fid].shift();
+            redoStack[fid] = [];
+        }
+
+        function undo() {
+            const fid = cur.frames[frameIdx].id;
+            if (!history[fid] || history[fid].length < 2) { toast('Nothing to undo'); return; }
+            redoStack[fid].push(history[fid].pop());
+            restoreState(history[fid][history[fid].length - 1]);
+        }
+
+        function redo() {
+            const fid = cur.frames[frameIdx].id;
+            if (!redoStack[fid] || !redoStack[fid].length) { toast('Nothing to redo'); return; }
+            const s = redoStack[fid].pop();
+            history[fid].push(s);
+            restoreState(s);
+        }
+
+        function restoreState(dataUrl) {
+            dx.clearRect(0, 0, cur.width, cur.height);
+            if (dataUrl) { const img = new Image();
+                img.onload = () => { dx.drawImage(img, 0, 0);
+                    afterEdit(false); };
+                img.src = dataUrl; } else afterEdit(false);
+        }
+
+        function afterEdit(record = true) {
+            saveCurrentFramePixels();
+            updateTimelineThumb(frameIdx);
+            renderOnion();
+            cur.updatedAt = Date.now();
+            scheduleSave();
+        }
+        let saveTO = null;
+
+        function scheduleSave() { clearTimeout(saveTO);
+            saveTO = setTimeout(() => { genThumbnail();
+                persist(); }, 600); }
+
+        function saveCurrent(manual) { saveCurrentFramePixels();
+            genThumbnail();
+            persist(); if (manual) toast('Saved 💾'); }
+
+        function genThumbnail() {
+            if (!cur) return;
+            const tc = document.createElement('canvas');
+            const scale = Math.min(1, 128 / Math.max(cur.width, cur.height));
+            tc.width = cur.width * scale;
+            tc.height = cur.height * scale;
+            const t = tc.getContext('2d');
+            if (cur.backgroundColor !== 'transparent') { const map = { white: '#fff', black: '#000', lightgray: '#d0d0d0' };
+                t.fillStyle = map[cur.backgroundColor];
+                t.fillRect(0, 0, tc.width, tc.height); }
+            const f = cur.frames[0];
+            if (f.data) { const img = new Image();
+                img.onload = () => { t.drawImage(img, 0, 0, tc.width, tc.height);
+                    cur.thumbnail = tc.toDataURL('image/png');
+                    persist(); };
+                img.src = f.data; }
+        }
+
+        /* ==================== TOOLS ==================== */
+        function setTool(t) { tool.active = t;
+            document.querySelectorAll('#toolbar .icon-btn[data-tool]').forEach(b => b.classList.toggle('active', b.dataset
+                .tool === t)); }
+
+        function onSize(v) { tool.size = +v;
+            document.getElementById('sizeLabel').textContent = v + 'px'; }
+
+        /* ==================== COLOR PICKER ==================== */
+        const PALETTE = ['#000000', '#ffffff', '#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', '#1abc9c', '#3498db', '#6c5ce7',
+            '#9b59b6', '#e84393', '#fd79a8', '#a29bfe', '#74b9ff', '#55efc4', '#ffeaa7', '#636e72', '#b2bec3'
+        ];
+
+        function openColorPicker() {
+            const grid = document.getElementById('colorGrid');
+            grid.innerHTML = '';
+            PALETTE.forEach(c => { const d = document.createElement('div');
+                d.className = 'color-dot' + (c === tool.color ? ' sel' : '');
+                d.style.background = c;
+                d.onclick = () => pickColor(c);
+                grid.appendChild(d); });
+            const rg = document.getElementById('recentGrid');
+            rg.innerHTML = '';
+            (settings.recentColors || []).forEach(c => { const d = document.createElement('div');
+                d.className = 'color-dot';
+                d.style.background = c;
+                d.onclick = () => pickColor(c);
+                rg.appendChild(d); });
+            document.getElementById('customColor').value = tool.color;
+            openModal('colorModal');
+        }
+
+        function pickColor(c) {
+            tool.color = c;
+            document.getElementById('colorSwatch').style.background = c;
+            settings.recentColors = [c, ...(settings.recentColors || []).filter(x => x !== c)].slice(0, 12);
+            localStorage.setItem(LS_SET, JSON.stringify(settings));
+            document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.toggle('sel', rgbEq(d.style.background,
+                c)));
+            if (tool.active === 'eraser' || tool.active === 'pan' || tool.active === 'fill' || tool.active === 'line' || tool
+                .active === 'rectangle' || tool.active === 'circle') {} else setTool('brush');
+        }
+
+        function rgbEq(a, b) { return a.replace(/\s/g, '') === b; }
+
+        function closeColorPicker() { closeModal('colorModal'); }
+
+        /* ==================== DRAWING ==================== */
+        let drawing = false,
+            lastX = 0,
+            lastY = 0,
+            startX = 0,
+            startY = 0,
+            shapeSnapshot = null;
+
+        function canvasPos(e) {
+            const r = draw.getBoundingClientRect();
+            const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+            const cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+            return { x: cx * (cur.width / r.width), y: cy * (cur.height / r.height) };
+        }
+
+        function pointerDown(e) {
+            e.preventDefault();
+            if (isPlaying) return;
+            if (tool.active === 'pan') { startPan(e); return; }
+            const p = canvasPos(e);
+            if (tool.active === 'fill') { floodFill(Math.floor(p.x), Math.floor(p.y));
+                pushHistory();
+                afterEdit(); return; }
+            drawing = true;
+            lastX = p.x;
+            lastY = p.y;
+            startX = p.x;
+            startY = p.y;
+            if (['line', 'rectangle', 'circle'].includes(tool.active)) { shapeSnapshot = dx.getImageData(0, 0, cur.width, cur
+                    .height); } else { applyStroke(p.x, p.y, p.x, p.y); }
+        }
+
+        function pointerMove(e) {
+            if (tool.active === 'pan' && panning) { movePan(e); return; }
+            if (!drawing) return;
+            e.preventDefault();
+            const p = canvasPos(e);
+            if (['line', 'rectangle', 'circle'].includes(tool.active)) {
+                dx.putImageData(shapeSnapshot, 0, 0);
+                drawShape(startX, startY, p.x, p.y);
+            } else {
+                applyStroke(lastX, lastY, p.x, p.y);
+                lastX = p.x;
+                lastY = p.y;
+            }
+        }
+
+        function pointerUp(e) {
+            if (tool.active === 'pan') { endPan(); return; }
+            if (!drawing) return;
+            drawing = false;
+            shapeSnapshot = null;
+            pushHistory();
+            afterEdit();
+        }
+
+        function applyStroke(x1, y1, x2, y2) {
+            dx.save();
+            dx.lineCap = 'round';
+            dx.lineJoin = 'round';
+            if (tool.active === 'eraser') { dx.globalCompositeOperation = 'destination-out';
+                dx.strokeStyle = 'rgba(0,0,0,1)'; } else { dx.globalCompositeOperation = 'source-over';
+                dx.strokeStyle = tool.color; }
+            dx.lineWidth = tool.active === 'pencil' ? Math.max(1, tool.size * 0.5) : tool.size;
+            dx.globalAlpha = tool.active === 'pencil' ? 0.85 : 1;
+            dx.beginPath();
+            dx.moveTo(x1, y1);
+            dx.lineTo(x2, y2);
+            dx.stroke();
+            dx.restore();
+        }
+
+        function drawShape(x1, y1, x2, y2) {
+            dx.save();
+            dx.strokeStyle = tool.color;
+            dx.lineWidth = tool.size;
+            dx.lineCap = 'round';
+            dx.lineJoin = 'round';
+            dx.beginPath();
+            if (tool.active === 'line') { dx.moveTo(x1, y1);
+                dx.lineTo(x2, y2); } else if (tool.active === 'rectangle') { dx.rect(x1, y1, x2 - x1, y2 - y1); } else if (
+                tool.active === 'circle') { const rx = Math.abs(x2 - x1) / 2,
+                    ry = Math.abs(y2 - y1) / 2;
+                dx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, rx, ry, 0, 0, Math.PI * 2); }
+            dx.stroke();
+            dx.restore();
+        }
+
+        function floodFill(sx, sy) {
+            const w = cur.width,
+                h = cur.height;
+            const id = dx.getImageData(0, 0, w, h);
+            const d = id.data;
+            const idx = (x, y) => (y * w + x) * 4;
+            const start = idx(sx, sy);
+            const tc = [d[start], d[start + 1], d[start + 2], d[start + 3]];
+            const fc = hexToRgb(tool.color);
+            if (tc[0] === fc[0] && tc[1] === fc[1] && tc[2] === fc[2] && tc[3] === 255) return;
+            const match = (i) => Math.abs(d[i] - tc[0]) < 20 && Math.abs(d[i + 1] - tc[1]) < 20 && Math.abs(d[i + 2] - tc[
+                2]) < 20 && Math.abs(d[i + 3] - tc[3]) < 20;
+            const stack = [
+                [sx, sy]
+            ];
+            while (stack.length) {
+                const [x, y] = stack.pop();
+                if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                const i = idx(x, y);
+                if (!match(i)) continue;
+                d[i] = fc[0];
+                d[i + 1] = fc[1];
+                d[i + 2] = fc[2];
+                d[i + 3] = 255;
+                stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+            }
+            dx.putImageData(id, 0, 0);
+        }
+
+        function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n =
+                parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+
+        /* ==================== ONION SKIN ==================== */
+        function renderOnion() {
+            onx.clearRect(0, 0, cur.width, cur.height);
+            if (!onionOn || isPlaying) return;
+            const op = settings.onionOpacity / 100;
+            const prev = cur.frames[frameIdx - 1],
+                next = cur.frames[frameIdx + 1];
+            if (prev && prev.data) tintDraw(prev.data, op, '#e74c3c');
+            if (next && next.data) tintDraw(next.data, op * 0.7, '#3498db');
+        }
+
+        function tintDraw(dataUrl, alpha, tint) {
+            const img = new Image();
+            img.onload = () => {
+                onx.save();
+                onx.globalAlpha = alpha;
+                onx.drawImage(img, 0, 0);
+                onx.restore();
+            };
+            img.src = dataUrl;
+        }
+
+        function toggleOnion() { onionOn = !onionOn;
+            updateOnionBtn();
+            renderOnion(); }
+
+        function updateOnionBtn() { document.getElementById('onionBtn').classList.toggle('active', onionOn); }
+
+        function onOnionOpacity(v) { settings.onionOpacity = +v;
+            localStorage.setItem(LS_SET, JSON.stringify(settings));
+            renderOnion(); }
+
+        /* ==================== FRAMES ==================== */
+        function addFrame(after) {
+            saveCurrentFramePixels();
+            const f = blankFrame();
+            cur.frames.splice(after + 1, 0, f);
+            persist();
+            loadFrame(after + 1);
+            renderTimeline();
+            toast('Frame added');
+        }
+
+        function duplicateFrame() {
+            saveCurrentFramePixels();
+            const src = cur.frames[frameIdx];
+            const f = { id: uid(), data: src.data, duration: 0 };
+            cur.frames.splice(frameIdx + 1, 0, f);
+            persist();
+            loadFrame(frameIdx + 1);
+            renderTimeline();
+            toast('Frame duplicated');
+        }
+
+        function deleteFrame(i) {
+            if (cur.frames.length <= 1) { toast('Need at least 1 frame'); return; }
+            if (!confirm('Delete this frame?')) return;
+            const fid = cur.frames[i].id;
+            delete history[fid];
+            delete redoStack[fid];
+            cur.frames.splice(i, 1);
+            if (frameIdx >= cur.frames.length) frameIdx = cur.frames.length - 1;
+            persist();
+            loadFrame(frameIdx);
+            renderTimeline();
+        }
+
+        function clearFrame() {
+            if (!confirm('Clear all drawing on this frame?')) return;
+            dx.clearRect(0, 0, cur.width, cur.height);
+            pushHistory();
+            afterEdit();
+        }
+
+        function prevFrame() { if (frameIdx > 0) { saveCurrentFramePixels();
+                loadFrame(frameIdx - 1); } }
+
+        function nextFrame() { if (frameIdx < cur.frames.length - 1) { saveCurrentFramePixels();
+                loadFrame(frameIdx + 1); } else { addFrame(frameIdx); } }
+
+        function jumpTo(i) { if (i === frameIdx) return;
+            saveCurrentFramePixels();
+            loadFrame(i); }
+
+        function updateCounter() { document.getElementById('frameCounter').textContent = `${frameIdx+1} / ${cur.frames.length}`; }
+
+        function renderTimeline() {
+            const tl = document.getElementById('timeline');
+            tl.innerHTML = '';
+            cur.frames.forEach((f, i) => {
+                const d = document.createElement('div');
+                d.className = 'tl-frame' + (i === frameIdx ? ' active' : '');
+                d.onclick = () => jumpTo(i);
+                d.ondblclick = () => deleteFrame(i);
+                d.innerHTML = `<img src="${f.data||transparentPx()}"><span class="num">${i+1}</span>`;
+                tl.appendChild(d);
+            });
+            const dup = document.createElement('button');
+            dup.className = 'tl-add';
+            dup.textContent = '⧉';
+            dup.title = 'Duplicate';
+            dup.onclick = duplicateFrame;
+            tl.appendChild(dup);
+            const add = document.createElement('button');
+            add.className = 'tl-add';
+            add.textContent = '＋';
+            add.onclick = () => addFrame(cur.frames.length - 1);
+            tl.appendChild(add);
+        }
+
+        function highlightTimeline() { document.querySelectorAll('#timeline .tl-frame').forEach((d, i) => d.classList.toggle(
+                'active', i === frameIdx)); }
+
+        function updateTimelineThumb(i) {
+            const el = document.querySelectorAll('#timeline .tl-frame img')[i];
+            if (el) el.src = draw.toDataURL('image/png');
+        }
+
+        /* ==================== PLAYBACK ==================== */
+        function togglePlay() { isPlaying ? stopPlay() : startPlay(); }
+
+        function startPlay() {
+            if (cur.frames.length < 2) { toast('Add more frames to play'); return; }
+            saveCurrentFramePixels();
+            isPlaying = true;
+            document.getElementById('playBtn').textContent = '⏸ STOP';
+            onx.clearRect(0, 0, cur.width, cur.height);
+            let i = frameIdx;
+            const step = () => {
+                showFrameOnDraw(i);
+                updateCounterPlay(i);
+                i = (i + 1) % cur.frames.length;
+            };
+            step();
+            playTimer = setInterval(step, 1000 / cur.fps);
+        }
+
+        function stopPlay() {
+            if (!isPlaying) return;
+            isPlaying = false;
+            clearInterval(playTimer);
+            document.getElementById('playBtn').textContent = '▶ PLAY';
+            loadFrame(frameIdx);
+        }
+
+        function showFrameOnDraw(i) {
+            dx.clearRect(0, 0, cur.width, cur.height);
+            const f = cur.frames[i];
+            if (f.data) { const img = new Image();
+                img.src = f.data; if (img.complete) dx.drawImage(img, 0, 0);
+                else img.onload = () => dx.drawImage(img, 0, 0); }
+        }
+
+        function updateCounterPlay(i) { document.getElementById('frameCounter').textContent = `${i+1} / ${cur.frames.length}`; }
+
+        /* ==================== PREVIEW ==================== */
+        let pvTimer = null,
+            pvPlaying = false;
+
+        function openPreview() {
+            saveCurrentFramePixels();
+            const pc = document.getElementById('previewCanvas');
+            pc.width = cur.width;
+            pc.height = cur.height;
+            nav('preview');
+            pvPlaying = true;
+            document.getElementById('pvPlayBtn').textContent = '⏸ Pause';
+            playPreview();
+        }
+
+        function playPreview() {
+            const pc = document.getElementById('previewCanvas');
+            const p = pc.getContext('2d');
+            let i = 0;
+            const imgs = cur.frames.map(f => { const im = new Image();
+                im.src = f.data || transparentPx(); return im; });
+            const bgmap = { white: '#fff', black: '#000', lightgray: '#d0d0d0' };
+            clearInterval(pvTimer);
+            const step = () => {
+                p.clearRect(0, 0, pc.width, pc.height);
+                if (cur.backgroundColor !== 'transparent') { p.fillStyle = bgmap[cur.backgroundColor];
+                    p.fillRect(0, 0, pc.width, pc.height); }
+                if (imgs[i].complete) p.drawImage(imgs[i], 0, 0);
+                i = (i + 1) % cur.frames.length;
+            };
+            step();
+            pvTimer = setInterval(step, 1000 / cur.fps);
+        }
+
+        function togglePreviewPlay() {
+            pvPlaying = !pvPlaying;
+            document.getElementById('pvPlayBtn').textContent = pvPlaying ? '⏸ Pause' : '▶ Play';
+            if (pvPlaying) playPreview();
+            else clearInterval(pvTimer);
+        }
+
+        function closePreview() { clearInterval(pvTimer);
+            pvPlaying = false;
+            nav('studio'); }
+
+        /* ==================== EXPORT (Stable, no WebM) ==================== */
+
+        // ---- Progress UI ----
+        function showProgress(title, desc) {
+            const ov = document.getElementById('progressOverlay');
+            ov.classList.add('active');
+            document.getElementById('progressDesc').textContent = desc || 'Preparing…';
+            document.getElementById('progressLabel').textContent = '0%';
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressStatus').textContent = 'Starting…';
+        }
+
+        function updateProgress(pct, status) {
+            const bar = document.getElementById('progressBar');
+            const label = document.getElementById('progressLabel');
+            const st = document.getElementById('progressStatus');
+            bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+            label.textContent = Math.round(Math.min(100, Math.max(0, pct))) + '%';
+            if (status) st.textContent = status;
+        }
+
+        function hideProgress() {
+            document.getElementById('progressOverlay').classList.remove('active');
+        }
+
+        // ---- Export result / direct download ----
+        let lastExportBlob = null;
+        let lastExportUrl = '';
+        let lastExportName = '';
+
+        function downloadExport(blob, filename) {
+            if (!blob) {
+                toast('❌ Export file is not available');
+                return;
+            }
+
+            if (lastExportUrl) {
+                try { URL.revokeObjectURL(lastExportUrl); } catch (_) {}
+            }
+
+            lastExportBlob = blob;
+            lastExportName = filename || 'DrawMotion.gif';
+            lastExportUrl = URL.createObjectURL(blob);
+
+            // One normal browser download at 100%.
+            // This saves to the device's Downloads location when the host
+            // supports browser downloads. Android WebViews may route this
+            // through their native download manager.
+            const a = document.createElement('a');
+            a.href = lastExportUrl;
+            a.download = lastExportName;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+
+            try {
+                a.click();
+                toast('⬇️ Download started: ' + lastExportName);
+            } catch (e) {
+                toast('⚠️ Tap the browser Download option to save the GIF');
+                console.error(e);
+            }
+
+            setTimeout(() => {
+                try { a.remove(); } catch (_) {}
+            }, 1000);
+        }
+
+        function closeDownloadComplete() {
+            if (lastExportUrl) {
+                try { URL.revokeObjectURL(lastExportUrl); } catch (_) {}
+            }
+            lastExportUrl = '';
+            lastExportBlob = null;
+            lastExportName = '';
+            nav('studio');
+        }
+
+        // ---- Main export (GIF and PNG) ----
+        function doExport() {
+            try {
+                const fmt = document.getElementById('exFormat').value;
+                const scale = +document.getElementById('exRes').value;
+                const fps = +document.getElementById('exFps').value || cur.fps;
+
+                saveCurrentFramePixels();
+
+                const totalFrames = cur.frames.length;
+                const formatLabel = fmt === 'gif' ? 'GIF' : 'PNG Sequence';
+
+                showProgress('Exporting ' + formatLabel, 'Rendering ' + totalFrames + ' frames…');
+
+                setTimeout(() => {
+                    if (fmt === 'png') {
+                        exportPNGWithProgress(scale, totalFrames, fps);
+                    } else {
+                        exportGIFWithProgress(scale, fps, totalFrames);
+                    }
+                }, 100);
+            } catch (e) {
+                hideProgress();
+                toast('❌ Export failed: ' + (e && e.message ? e.message : e));
+                console.error(e);
+            }
+        }
+
+        // PNG sequence: automatic multi-downloads are disabled because Android
+        // WebViews commonly route each download to the crashing native Save dialog.
+        // For a one-file export on Android, GIF is the recommended option.
+        async function exportPNGWithProgress(scale, totalFrames, fps) {
+            try {
+                if (totalFrames > 1) {
+                    hideProgress();
+                    toast('⚠️ PNG Sequence has multiple files. Use GIF for one-file export.');
+                    return;
+                }
+
+                const c = await renderFrameToCanvas(0, scale);
+                const blob = await canvasToBlob(c, 'image/png');
+                const name = sanitizeFileName(cur.name) + '_frame001.png';
+
+                updateProgress(100, 'PNG ready');
+                await new Promise(r => setTimeout(r, 200));
+                hideProgress();
+                downloadExport(blob, name);
+            } catch (e) {
+                hideProgress();
+                toast('❌ PNG export failed: ' + (e && e.message ? e.message : e));
+                console.error(e);
+            }
+        }
+
+        // GIF export: process and encode one frame at a time. The previous
+        // implementation kept ALL ImageData frames in an array, which can
+        // consume hundreds of MB on a 1080x1080 Android project.
+        async function exportGIFWithProgress(scale, fps, totalFrames) {
+            try {
+                if (!totalFrames) throw new Error('No frames to export');
+
+                const first = await renderFrameToCanvas(0, scale);
+                const w = first.width;
+                const h = first.height;
+                const enc = new GIFEncoder(w, h, Math.round(100 / fps));
+
+                let frameCanvas = first;
+
+                for (let i = 0; i < totalFrames; i++) {
+                    if (i !== 0) {
+                        frameCanvas = await renderFrameToCanvas(i, scale);
+                    }
+
+                    const ctx = frameCanvas.getContext('2d', {willReadFrequently:true});
+                    const imageData = ctx.getImageData(0, 0, w, h);
+
+                    enc.addFrame(imageData.data);
+
+                    updateProgress(
+                        50 + ((i + 1) / totalFrames) * 50,
+                        `Encoding frame ${i + 1} of ${totalFrames}`
+                    );
+
+                    // Release the frame canvas before the next frame.
+                    frameCanvas.width = 1;
+                    frameCanvas.height = 1;
+                    frameCanvas = null;
+
+                    await new Promise(r => setTimeout(r, 0));
+                }
+
+                const bytes = enc.finish();
+                const blob = new Blob([bytes], {type:'image/gif'});
+                const name = sanitizeFileName(cur.name) + '.gif';
+
+                updateProgress(100, 'GIF ready');
+                await new Promise(r => setTimeout(r, 250));
+                hideProgress();
+
+                // NO automatic download. The GIF is opened as an in-app image,
+                // avoiding the Smart Engine native "Save data as" crash.
+                downloadExport(blob, name);
+
+            } catch (e) {
+                hideProgress();
+                toast('❌ GIF export failed: ' + (e && e.message ? e.message : e));
+                console.error(e);
+            }
+        }
+
+        function sanitizeFileName(name) {
+            return String(name || 'DrawMotion')
+                .replace(/[\\/:*?"<>|]+/g, '_')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 80) || 'DrawMotion';
+        }
+
+        function canvasToBlob(canvas, type) {
+            return new Promise((resolve, reject) => {
+                try {
+                    if (canvas.toBlob) {
+                        canvas.toBlob(blob => {
+                            if (blob) resolve(blob);
+                            else reject(new Error('Could not create export file'));
+                        }, type);
+                    } else {
+                        const data = canvas.toDataURL(type);
+                        const comma = data.indexOf(',');
+                        const raw = atob(data.slice(comma + 1));
+                        const arr = new Uint8Array(raw.length);
+                        for (let i = 0; i < raw.length; i++) {
+                            arr[i] = raw.charCodeAt(i);
+                        }
+                        resolve(new Blob([arr], {type}));
+                    }
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        // ---- Helper: render single frame to canvas ----
+        function renderFrameToCanvas(i, scale) {
+            return new Promise((res, rej) => {
+                try {
+                    const c = document.createElement('canvas');
+                    c.width = cur.width * scale;
+                    c.height = cur.height * scale;
+                    const x = c.getContext('2d');
+                    const bgmap = { white: '#fff', black: '#000', lightgray: '#d0d0d0' };
+                    if (cur.backgroundColor !== 'transparent') { x.fillStyle = bgmap[cur.backgroundColor];
+                        x.fillRect(0, 0, c.width, c.height); }
+                    const f = cur.frames[i];
+                    if (f.data) {
+                        const img = new Image();
+                        img.onload = () => { x.drawImage(img, 0, 0, c.width, c.height);
+                            res(c); };
+                        img.onerror = () => { x.drawImage(img, 0, 0, c.width, c.height);
+                            res(c); };
+                        img.src = f.data;
+                    } else {
+                        res(c);
+                    }
+                } catch (e) { rej(e); }
+            });
+        }
+
+        /* ---- Minimal GIF encoder (unchanged) ---- */
+        function GIFEncoder(w, h, delay) {
+            const out = [];
+            const push = (...b) => b.forEach(x => out.push(x & 255));
+            const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+            let firstFrame = true,
+                palette = null;
+            this.addFrame = function(rgba) {
+                if (!palette) { palette = buildPalette(); }
+                if (firstFrame) { writeHeader();
+                    firstFrame = false; }
+                writeGCE();
+                writeImageDesc();
+                writePixels(rgba);
+            };
+            this.finish = function() { out.push(0x3B); return new Uint8Array(out); };
+
+            function buildPalette() {
+                const p = [];
+                const levels = [0, 51, 102, 153, 204, 255];
+                for (const r of levels)
+                    for (const g of levels)
+                        for (const b of levels) p.push([r, g, b]);
+                while (p.length < 256) p.push([p.length, p.length, p.length].map(v => Math.min(255, (p.length % 32) * 8)));
+                return p.slice(0, 256);
+            }
+
+            function nearest(r, g, b) {
+                const q = v => Math.round(v / 51);
+                return q(r) * 36 + q(g) * 6 + q(b);
+            }
+
+            function writeHeader() {
+                pushStr('GIF89a');
+                push(w & 255, (w >> 8) & 255, h & 255, (h >> 8) & 255);
+                push(0xF7, 0, 0);
+                for (let i = 0; i < 256; i++) { const c = palette[i] || [0, 0, 0];
+                    push(c[0], c[1], c[2]); }
+                push(0x21, 0xFF, 0x0B);
+                pushStr('NETSCAPE2.0');
+                push(0x03, 0x01, 0, 0, 0);
+            }
+
+            function writeGCE() { push(0x21, 0xF9, 0x04, 0x00, delay & 255, (delay >> 8) & 255, 0x00, 0x00); }
+
+            function writeImageDesc() { push(0x2C, 0, 0, 0, 0, w & 255, (w >> 8) & 255, h & 255, (h >> 8) & 255, 0x00); }
+
+            function writePixels(rgba) {
+                const px = new Uint8Array(w * h);
+                for (let i = 0; i < w * h; i++) { px[i] = nearest(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]); }
+                const lzw = lzwEncode(px, 8);
+                push(8);
+                for (let i = 0; i < lzw.length; i += 255) { const chunk = lzw.slice(i, i + 255);
+                    push(chunk.length);
+                    chunk.forEach(b => out.push(b)); }
+                push(0);
+            }
+
+            function lzwEncode(pixels, minCode) {
+                const clear = 1 << minCode,
+                    eoi = clear + 1;
+                let codeSize = minCode + 1,
+                    dict = {},
+                    next = eoi + 1;
+                const data = [];
+                let cur = 0,
+                    curBits = 0;
+                const emit = code => { cur |= code << curBits;
+                    curBits += codeSize; while (curBits >= 8) { data.push(cur & 255);
+                        cur >>= 8;
+                        curBits -= 8; } };
+                const reset = () => { dict = {};
+                    for (let i = 0; i < clear; i++) dict[i] = i;
+                    next = eoi + 1;
+                    codeSize = minCode + 1; };
+                reset();
+                emit(clear);
+                let prev = '' + pixels[0];
+                for (let i = 1; i < pixels.length; i++) {
+                    const c = pixels[i],
+                        key = prev + ',' + c;
+                    if (dict[key] !== undefined) { prev = key; } else { emit(dict[prev]);
+                        dict[key] = next++;
+                        if (next > (1 << codeSize) && codeSize < 12) codeSize++;
+                        if (next >= 4096) { emit(clear);
+                            reset(); }
+                        prev = '' + c; }
+                }
+                emit(dict[prev]);
+                emit(eoi);
+                if (curBits > 0) data.push(cur & 255);
+                return data;
+            }
+        }
+
+        /* ==================== PAN & ZOOM ==================== */
+        let panning = false,
+            panStart = { x: 0, y: 0 },
+            panOrig = { x: 0, y: 0 };
+        let pinchDist = 0,
+            pinchZoom = 1;
+
+        function startPan(e) { panning = true; const t = e.touches ? e.touches[0] : e;
+            panStart = { x: t.clientX, y: t.clientY };
+            panOrig = { x: panX, y: panY }; }
+
+        function movePan(e) { if (!panning) return; const t = e.touches ? e.touches[0] : e;
+            panX = panOrig.x + (t.clientX - panStart.x);
+            panY = panOrig.y + (t.clientY - panStart.y);
+            applyTransform(); }
+
+        function endPan() { panning = false; }
+
+        function applyTransform() { stage.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; }
+
+        function resetView() {
+            const wrap = document.getElementById('canvasWrap');
+            const pad = 24;
+            const sw = wrap.clientWidth - pad,
+                sh = wrap.clientHeight - pad;
+            zoom = Math.min(sw / cur.width, sh / cur.height, 1);
+            if (!isFinite(zoom) || zoom <= 0) zoom = 1;
+            stage.style.width = cur.width + 'px';
+            stage.style.height = cur.height + 'px';
+            panX = 0;
+            panY = 0;
+            applyTransform();
+        }
+
+        document.getElementById('canvasWrap').addEventListener('touchstart', e => {
+            if (e.touches.length === 2) { pinchDist = dist(e.touches);
+                pinchZoom = zoom; }
+        }, { passive: false });
+        document.getElementById('canvasWrap').addEventListener('touchmove', e => {
+            if (e.touches.length === 2) { e.preventDefault(); const d = dist(e.touches);
+                zoom = Math.max(0.2, Math.min(8, pinchZoom * (d / pinchDist)));
+                applyTransform(); }
+        }, { passive: false });
+
+        function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+
+        document.getElementById('canvasWrap').addEventListener('wheel', e => { e.preventDefault();
+            zoom = Math.max(0.2, Math.min(8, zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+            applyTransform(); }, { passive: false });
+
+        /* ==================== INPUT BINDING ==================== */
+        draw.addEventListener('mousedown', pointerDown);
+        draw.addEventListener('mousemove', pointerMove);
+        window.addEventListener('mouseup', pointerUp);
+        draw.addEventListener('touchstart', e => { if (e.touches.length === 1) pointerDown(e); }, { passive: false });
+        draw.addEventListener('touchmove', e => { if (e.touches.length === 1) pointerMove(e); }, { passive: false });
+        draw.addEventListener('touchend', pointerUp);
+
+        /* ==================== MODALS / TOAST ==================== */
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        let toastTO = null;
+
+        function toast(msg) { const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(toastTO);
+            toastTO = setTimeout(() => t.classList.remove('show'), 1800); }
+
+        /* ==================== SETTINGS ==================== */
+        function clearAllData() { if (confirm('Delete ALL projects permanently? This cannot be undone!')) { localStorage
+                    .removeItem(LS_KEY);
+                projects = [];
+                renderProjects();
+                toast('All data cleared');
+                nav('start'); } }
+
+        /* ==================== GLOBAL ERROR HANDLER (safety net) ==================== */
+        window.onerror = function(msg, url, line, col, error) {
+            toast('❌ App error: ' + msg);
+            console.error('Global error:', msg, error);
+            return true; // prevent default browser error dialog
+        };
+
+        /* ==================== INIT ==================== */
+        window.addEventListener('resize', () => { if (cur && document.getElementById('studioScreen').classList.contains(
+                    'active')) resetView(); });
+
+        window.addEventListener('pagehide', () => {
+            if (lastExportUrl) {
+                try { URL.revokeObjectURL(lastExportUrl); } catch (_) {}
+            }
+        });
+        load();
+        renderProjects();
+    </script>
+</body>
+</html>
