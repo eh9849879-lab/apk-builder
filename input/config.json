@@ -1,0 +1,10 @@
+{
+  "appName": "Innocent App",
+  "packageName": "com.innocentsaiko.app",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "permissions": [
+    "INTERNET"
+  ],
+  "hasIcon": false
+}
