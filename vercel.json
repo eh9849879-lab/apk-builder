@@ -3,6 +3,5 @@
     "api/**/*.js": {
       "maxDuration": 30
     }
-  },
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- api lib package.json"
+  }
 }
