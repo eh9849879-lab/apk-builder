@@ -4,13 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
-        description: 'apk (debug/testing) or aab (Play Store)'
         required: true
         default: 'apk'
-        type: choice
-        options: [apk, aab]
       run_id:
-        description: 'Unique run id (from backend)'
         required: true
 
 permissions:
@@ -24,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -44,10 +42,6 @@ jobs:
       - name: Read config
         id: cfg
         run: |
-          if [ ! -f input/config.json ]; then
-            echo "::error::input/config.json missing — upload project + config first"
-            exit 1
-          fi
           node -e "
             const c = require('./input/config.json');
             const out = process.env.GITHUB_OUTPUT;
@@ -66,15 +60,13 @@ jobs:
       - name: Create Capacitor Android project
         working-directory: builder
         run: |
-          npx cap init "${{ steps.cfg.outputs.app_name }}" "${{ steps.cfg.outputs.package_name }}" --web-dir=www --no-telemetry
+          npx cap init "${{ steps.cfg.outputs.app_name }}" "${{ steps.cfg.outputs.package_name }}" --web-dir=www
           npx cap add android
 
       - name: Copy web assets
         run: |
           mkdir -p builder/www
           cp -r input/www/. builder/www/ 2>/dev/null || true
-          echo "Files copied:"
-          ls -la builder/www
 
       - name: Sync Capacitor
         working-directory: builder
@@ -87,15 +79,11 @@ jobs:
             const fs = require('fs');
             const p = 'android/app/src/main/res/values/strings.xml';
             let s = fs.readFileSync(p, 'utf8');
-            s = s.replace(/<string name=\"app_name\">[^<]*<\/string>/,
-              '<string name=\"app_name\">${{ steps.cfg.outputs.app_name }}</string>');
-            s = s.replace(/<string name=\"title_activity_main\">[^<]*<\/string>/,
-              '<string name=\"title_activity_main\">${{ steps.cfg.outputs.app_name }}</string>');
+            s = s.replace(/<string name=\"app_name\">[^<]*<\/string>/, '<string name=\"app_name\">${{ steps.cfg.outputs.app_name }}</string>');
             fs.writeFileSync(p, s);
-            console.log('strings.xml updated');
           "
 
-      - name: Patch build.gradle (package, version)
+      - name: Patch build.gradle
         working-directory: builder
         run: |
           node -e "
@@ -106,10 +94,9 @@ jobs:
             s = s.replace(/versionCode\s+\d+/, 'versionCode ${{ steps.cfg.outputs.version_code }}');
             s = s.replace(/versionName\s+[\"'][^\"']+[\"']/, 'versionName \"${{ steps.cfg.outputs.version_name }}\"');
             fs.writeFileSync(p, s);
-            console.log('build.gradle updated');
           "
 
-      - name: Patch AndroidManifest (permissions)
+      - name: Patch AndroidManifest
         working-directory: builder
         run: |
           node -e "
@@ -118,18 +105,13 @@ jobs:
             let s = fs.readFileSync(p, 'utf8');
             const perms = ${{ steps.cfg.outputs.permissions }};
             if (perms && perms.length) {
-              const tags = perms
-                .map(x => '    <uses-permission android:name=\"android.permission.' + x + '\" />')
-                .join('\n');
+              const tags = perms.map(x => '    <uses-permission android:name=\"android.permission.' + x + '\" />').join('\n');
               s = s.replace(/<application/, tags + '\n\n    <application');
               fs.writeFileSync(p, s);
-              console.log('Injected permissions:', perms.join(', '));
-            } else {
-              console.log('No permissions requested');
             }
           "
 
-      - name: Generate app icons (all densities)
+      - name: Generate app icons
         working-directory: builder
         run: |
           if [ -f ../input/icon.png ]; then
@@ -143,100 +125,30 @@ jobs:
                   await sharp('../input/icon.png').resize(size, size).png().toFile(base + '/ic_launcher.png');
                   await sharp('../input/icon.png').resize(size, size).png().toFile(base + '/ic_launcher_round.png');
                 }
-                console.log('Icons generated for all densities');
-              })().catch(e => { console.error(e); process.exit(1); });
+              })();
             "
-          else
-            echo 'No custom icon — using Capacitor default'
           fi
 
-      - name: Configure signing (if keystore provided)
-        working-directory: builder
-        env:
-          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > android/keystore.jks
-            cat > android/key.properties <<EOF
-          storeFile=keystore.jks
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          EOF
-            # Patch build.gradle to use it
-            node -e "
-              const fs = require('fs');
-              const p = 'android/app/build.gradle';
-              let s = fs.readFileSync(p, 'utf8');
-              if (!s.includes('signingConfigs')) {
-                s = s.replace(/android\s*\{/,
-                  'android {\n    signingConfigs {\n        release {\n' +
-                  '            storeFile file(\"keystore.jks\")\n' +
-                  '            storePassword System.getenv(\"KS_PASS\")\n' +
-                  '            keyAlias System.getenv(\"KS_ALIAS\")\n' +
-                  '            keyPassword System.getenv(\"KS_KEY_PASS\")\n' +
-                  '        }\n    }');
-                s = s.replace(/buildTypes\s*\{[\s\S]*?release\s*\{/,
-                  'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
-              }
-              fs.writeFileSync(p, s);
-              console.log('Signing configured');
-            "
-          else
-            echo 'No keystore — debug build only'
-          fi
-
-      - name: Build APK / AAB
+      - name: Build APK
         working-directory: builder/android
-        env:
-          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          if [ "${{ inputs.build_type }}" = "aab" ]; then
-            echo "Building release AAB..."
-            ./gradlew bundleRelease --no-daemon --stacktrace
-          else
-            if [ -f key.properties ]; then
-              echo "Building signed release APK..."
-              ./gradlew assembleRelease --no-daemon --stacktrace
-            else
-              echo "Building debug APK (no keystore)..."
-              ./gradlew assembleDebug --no-daemon --stacktrace
-            fi
-          fi
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Collect artifact
         id: artifact
         run: |
           mkdir -p out
-          if [ "${{ inputs.build_type }}" = "aab" ]; then
-            SRC="builder/android/app/build/outputs/bundle/release/app-release.aab"
-            DST="out/${{ steps.cfg.outputs.package_name }}-${{ steps.cfg.outputs.version_name }}.aab"
-          elif [ -f builder/android/key.properties ]; then
-            SRC="builder/android/app/build/outputs/apk/release/app-release.apk"
-            DST="out/${{ steps.cfg.outputs.package_name }}-${{ steps.cfg.outputs.version_name }}.apk"
-          else
-            SRC="builder/android/app/build/outputs/apk/debug/app-debug.apk"
-            DST="out/${{ steps.cfg.outputs.package_name }}-debug.apk"
-          fi
+          SRC="builder/android/app/build/outputs/apk/debug/app-debug.apk"
+          DST="out/${{ steps.cfg.outputs.package_name }}-debug.apk"
           cp "$SRC" "$DST"
           echo "path=$DST" >> $GITHUB_OUTPUT
-          echo "size=$(stat -c%s "$DST")" >> $GITHUB_OUTPUT
-          ls -lh out
 
-      - name: Create GitHub Release with artifact
+      - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ inputs.run_id }}
           name: "Build ${{ inputs.run_id }} — ${{ steps.cfg.outputs.app_name }}"
-          body: |
-            **App:** ${{ steps.cfg.outputs.app_name }}
-            **Package:** `${{ steps.cfg.outputs.package_name }}`
-            **Version:** ${{ steps.cfg.outputs.version_name }} (${{ steps.cfg.outputs.version_code }})
-            **Type:** ${{ inputs.build_type }}
-            **Size:** ${{ steps.artifact.outputs.size }} bytes
           files: ${{ steps.artifact.outputs.path }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
