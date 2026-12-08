@@ -1,0 +1,8 @@
+{
+  "name": "apk-builder-backend",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "node-forge": "^1.3.1"
+  }
+}
