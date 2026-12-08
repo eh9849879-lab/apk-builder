@@ -98,12 +98,14 @@ jobs:
 
       - name: Patch AndroidManifest
         working-directory: builder
+        env:
+          PERMS_JSON: ${{ steps.cfg.outputs.permissions }}
         run: |
           node -e "
             const fs = require('fs');
             const p = 'android/app/src/main/AndroidManifest.xml';
             let s = fs.readFileSync(p, 'utf8');
-            const perms = ${{ steps.cfg.outputs.permissions }};
+            const perms = JSON.parse(process.env.PERMS_JSON || '[]');
             if (perms && perms.length) {
               const tags = perms.map(x => '    <uses-permission android:name=\"android.permission.' + x + '\" />').join('\n');
               s = s.replace(/<application/, tags + '\n\n    <application');
