@@ -1,0 +1,9 @@
+node_modules/
+.vercel/
+.env
+.env.local
+input/www/
+input/config.json
+!input/.gitkeep
+*.jks
+*.keystore
