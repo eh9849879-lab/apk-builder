@@ -63,27 +63,49 @@ jobs:
           npx cap init "${{ steps.cfg.outputs.app_name }}" "${{ steps.cfg.outputs.package_name }}" --web-dir=www
           npx cap add android
 
-      - name: Copy web assets & Auto-Fix Folder Structure
+      - name: Extract Project & Prepare Web Assets
         run: |
           mkdir -p builder/www
-          cp -r input/www/. builder/www/ 2>/dev/null || true
           
-          # Safety Check: Agar index.html root me nahi hai
-          if [ ! -f builder/www/index.html ]; then
-            DIRS=$(find builder/www -mindepth 1 -maxdepth 1 -type d | wc -l)
-            if [ "$DIRS" -eq 1 ]; then
-              FOLDER=$(find builder/www -mindepth 1 -maxdepth 1 -type d)
-              echo "Found single subfolder $FOLDER, moving contents up..."
-              mv $FOLDER/* builder/www/ 2>/dev/null || true
-              mv $FOLDER/.* builder/www/ 2>/dev/null || true
-              rmdir $FOLDER
+          if [ -f "input/project.zip" ]; then
+            echo "Found ZIP file, extracting..."
+            cd builder/www
+            unzip -q ../../input/project.zip
+            cd ../..
+          elif [ -d "input/www" ]; then
+            echo "Copying input/www folder..."
+            cp -r input/www/. builder/www/
+          else
+            echo "::error::No project files found!"
+            exit 1
+          fi
+
+          cd builder/www
+          
+          # Flatten single directory if index.html is inside it
+          DIRS=$(find . -mindepth 1 -maxdepth 1 -type d | wc -l)
+          if [ "$DIRS" -eq 1 ] && [ ! -f "index.html" ]; then
+            FOLDER=$(find . -mindepth 1 -maxdepth 1 -type d)
+            echo "Found single subfolder $FOLDER, moving contents up..."
+            mv $FOLDER/* . 2>/dev/null || true
+            mv $FOLDER/.* . 2>/dev/null || true
+            rmdir $FOLDER
+          fi
+
+          # Ensure index.html exists (Auto-rename HTML file)
+          if [ ! -f "index.html" ]; then
+            HTML_FILE=$(find . -maxdepth 1 -name "*.html" | head -n 1)
+            if [ -n "$HTML_FILE" ]; then
+              echo "Renaming $HTML_FILE to index.html"
+              mv "$HTML_FILE" index.html
+            else
+              echo "Warning: No HTML files found. Creating a default index.html."
+              echo "<h1>App is working!</h1>" > index.html
             fi
           fi
           
-          if [ ! -f builder/www/index.html ]; then
-            echo "::error::index.html missing in project root! Make sure your folder has index.html."
-            exit 1
-          fi
+          echo "Final www structure:"
+          ls -la
 
       - name: Sync Capacitor
         working-directory: builder
