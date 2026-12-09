@@ -63,10 +63,27 @@ jobs:
           npx cap init "${{ steps.cfg.outputs.app_name }}" "${{ steps.cfg.outputs.package_name }}" --web-dir=www
           npx cap add android
 
-      - name: Copy web assets
+      - name: Copy web assets & Auto-Fix Folder Structure
         run: |
           mkdir -p builder/www
           cp -r input/www/. builder/www/ 2>/dev/null || true
+          
+          # Safety Check: Agar index.html root me nahi hai
+          if [ ! -f builder/www/index.html ]; then
+            DIRS=$(find builder/www -mindepth 1 -maxdepth 1 -type d | wc -l)
+            if [ "$DIRS" -eq 1 ]; then
+              FOLDER=$(find builder/www -mindepth 1 -maxdepth 1 -type d)
+              echo "Found single subfolder $FOLDER, moving contents up..."
+              mv $FOLDER/* builder/www/ 2>/dev/null || true
+              mv $FOLDER/.* builder/www/ 2>/dev/null || true
+              rmdir $FOLDER
+            fi
+          fi
+          
+          if [ ! -f builder/www/index.html ]; then
+            echo "::error::index.html missing in project root! Make sure your folder has index.html."
+            exit 1
+          fi
 
       - name: Sync Capacitor
         working-directory: builder
