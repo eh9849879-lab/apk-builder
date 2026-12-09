@@ -1,10 +1,10 @@
 {
   "appName": "Innocent App",
-  "packageName": "com.innocentsaiko.app",
+  "packageName": "com.innocentsaiko.oi",
   "versionCode": 1,
   "versionName": "1.0.0",
   "permissions": [
     "INTERNET"
   ],
-  "hasIcon": false
+  "hasIcon": true
 }
