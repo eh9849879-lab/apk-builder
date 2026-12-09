@@ -1,6 +1,6 @@
 {
-  "appName": "Innocent App",
-  "packageName": "com.innocentsaiko.oi",
+  "appName": "Bike game",
+  "packageName": "com.innocentsaiko.bike",
   "versionCode": 1,
   "versionName": "1.0.0",
   "permissions": [
