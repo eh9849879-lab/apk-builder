@@ -5,7 +5,7 @@ on:
     inputs:
       build_type:
         required: true
-        default: 'apk'
+        default: 'debug-apk'
       run_id:
         required: true
 
@@ -86,7 +86,6 @@ jobs:
           DIRS=$(find . -mindepth 1 -maxdepth 1 -type d | wc -l)
           if [ "$DIRS" -eq 1 ] && [ ! -f "index.html" ]; then
             FOLDER=$(find . -mindepth 1 -maxdepth 1 -type d)
-            echo "Found single subfolder $FOLDER, moving contents up..."
             mv $FOLDER/* . 2>/dev/null || true
             mv $FOLDER/.* . 2>/dev/null || true
             rmdir $FOLDER
@@ -96,16 +95,11 @@ jobs:
           if [ ! -f "index.html" ]; then
             HTML_FILE=$(find . -maxdepth 1 -name "*.html" | head -n 1)
             if [ -n "$HTML_FILE" ]; then
-              echo "Renaming $HTML_FILE to index.html"
               mv "$HTML_FILE" index.html
             else
-              echo "Warning: No HTML files found. Creating a default index.html."
               echo "<h1>App is working!</h1>" > index.html
             fi
           fi
-          
-          echo "Final www structure:"
-          ls -la
 
       - name: Sync Capacitor
         working-directory: builder
@@ -160,28 +154,73 @@ jobs:
             node -e "
               const sharp = require('sharp');
               const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
+              const fg_sizes = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 };
               (async () => {
                 for (const [d, size] of Object.entries(sizes)) {
                   const base = 'android/app/src/main/res/mipmap-' + d;
                   await sharp('../input/icon.png').resize(size, size).png().toFile(base + '/ic_launcher.png');
                   await sharp('../input/icon.png').resize(size, size).png().toFile(base + '/ic_launcher_round.png');
                 }
-              })();
+                for (const [d, size] of Object.entries(fg_sizes)) {
+                  const base = 'android/app/src/main/res/mipmap-' + d;
+                  const fgSize = Math.floor(size * 0.6);
+                  const pad = Math.floor((size - fgSize) / 2);
+                  await sharp('../input/icon.png')
+                    .resize(fgSize, fgSize)
+                    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+                    .png()
+                    .toFile(base + '/ic_launcher_foreground.png');
+                }
+              })().catch(console.error);
             "
           fi
 
-      - name: Build APK
+      - name: Decode Keystore
+        if: inputs.build_type == 'release-apk' || inputs.build_type == 'aab'
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > builder/android/app/release.keystore
+
+      - name: Configure Signing
+        if: inputs.build_type == 'release-apk' || inputs.build_type == 'aab'
+        working-directory: builder
+        run: |
+          node -e "
+            const fs = require('fs');
+            const p = 'android/app/build.gradle';
+            let s = fs.readFileSync(p, 'utf8');
+            if (!s.includes('signingConfigs')) {
+              s = s.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            storeFile file(\"release.keystore\")\n            storePassword \"${{ secrets.KEYSTORE_PASSWORD }}\"\n            keyAlias \"${{ secrets.KEY_ALIAS }}\"\n            keyPassword \"${{ secrets.KEY_PASSWORD }}\"\n        }\n    }');
+              s = s.replace(/buildTypes\s*\{[\s\S]*?release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
+              fs.writeFileSync(p, s);
+            }
+          "
+
+      - name: Build APK / AAB
         working-directory: builder/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          if [ "${{ inputs.build_type }}" = "aab" ]; then
+            ./gradlew bundleRelease --no-daemon --stacktrace
+          elif [ "${{ inputs.build_type }}" = "release-apk" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Collect artifact
         id: artifact
         run: |
           mkdir -p out
-          SRC="builder/android/app/build/outputs/apk/debug/app-debug.apk"
-          DST="out/${{ steps.cfg.outputs.package_name }}-debug.apk"
+          if [ "${{ inputs.build_type }}" = "aab" ]; then
+            SRC="builder/android/app/build/outputs/bundle/release/app-release.aab"
+            DST="out/${{ steps.cfg.outputs.package_name }}-release.aab"
+          elif [ "${{ inputs.build_type }}" = "release-apk" ]; then
+            SRC="builder/android/app/build/outputs/apk/release/app-release.apk"
+            DST="out/${{ steps.cfg.outputs.package_name }}-release.apk"
+          else
+            SRC="builder/android/app/build/outputs/apk/debug/app-debug.apk"
+            DST="out/${{ steps.cfg.outputs.package_name }}-debug.apk"
+          fi
           cp "$SRC" "$DST"
           echo "path=$DST" >> $GITHUB_OUTPUT
 
