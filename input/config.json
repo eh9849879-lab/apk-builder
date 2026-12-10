@@ -1,10 +1,10 @@
 {
-  "appName": "Social media",
-  "packageName": "com.io",
+  "appName": "Innocent App",
+  "packageName": "com.innocentsaiko.app12",
   "versionCode": 1,
   "versionName": "1.0.0",
   "permissions": [
     "INTERNET"
   ],
-  "hasIcon": true
+  "hasIcon": false
 }
