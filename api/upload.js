@@ -13,33 +13,28 @@ module.exports = async function handler(req, res) {
     if (!sessionId) return res.status(400).json({ error: 'sessionId required' });
 
     const branchName = `build-${sessionId}`;
-    
-    // Purani files saaf karo
     await clearInputFolder(branchName);
 
-    // 1. Agar naya frontend ZIP bhej raha hai
+    // ZIP Support
     if (zip) {
-      const repoFiles = [{
-          path: 'input/project.zip',
-          content: zip,
-          encoding: 'base64'
-      }];
-      const commitSha = await commitFiles(repoFiles, `Upload project zip for ${sessionId}`, branchName);
+      const repoFiles = [{ path: 'input/project.zip', content: zip, encoding: 'base64' }];
+      const commitSha = await commitFiles(repoFiles, `Upload zip for ${sessionId}`, branchName);
       return res.status(200).json({ ok: true, message: 'Zip uploaded', commitSha });
     }
 
-    // 2. Agar purana frontend normal files bhej raha hai
+    // Normal Files Support (Fallback)
     if (Array.isArray(files) && files.length > 0) {
       const repoFiles = files.map(f => ({
         path: `input/www/${f.path.replace(/^\/+/, '')}`,
         content: f.content || '',
         encoding: f.encoding || 'base64'
       }));
-      const commitSha = await commitFiles(repoFiles, `Upload project files for ${sessionId}`, branchName);
-      return res.status(200).json({ ok: true, message: 'Files uploaded', filesCount: files.length, commitSha });
+      const commitSha = await commitFiles(repoFiles, `Upload files for ${sessionId}`, branchName);
+      return res.status(200).json({ ok: true, message: 'Files uploaded', commitSha });
     }
 
-    return res.status(400).json({ error: 'No zip or files provided' });
+    // Agar kuch bhi na mile toh blank error mat do
+    return res.status(400).json({ error: 'No zip or files received by backend' });
 
   } catch (err) {
     console.error('upload error:', err);
