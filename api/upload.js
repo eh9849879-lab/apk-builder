@@ -14,11 +14,8 @@ module.exports = async function handler(req, res) {
     if (!zip) return res.status(400).json({ error: 'zip data required' });
 
     const branchName = `build-${sessionId}`;
-    
-    // Purani files saaf karo
     await clearInputFolder(branchName);
 
-    // ZIP file ko GitHub pe save karo
     const repoFiles = [{
         path: 'input/project.zip',
         content: zip,
@@ -27,11 +24,7 @@ module.exports = async function handler(req, res) {
 
     const commitSha = await commitFiles(repoFiles, `Upload project zip for ${sessionId}`, branchName);
 
-    return res.status(200).json({ 
-        ok: true, 
-        message: 'Zip uploaded successfully', 
-        commitSha 
-    });
+    return res.status(200).json({ ok: true, message: 'Zip uploaded successfully', commitSha });
 
   } catch (err) {
     console.error('upload error:', err);
