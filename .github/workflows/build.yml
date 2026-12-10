@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       build_type:
+        description: 'apk (Debug) / release-apk (Signed) / aab (Play Store)'
         required: true
-        default: 'debug-apk'
+        default: 'apk'
       run_id:
         required: true
 
@@ -180,16 +181,27 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > builder/android/app/release.keystore
 
-      - name: Configure Signing
+      - name: Configure Signing (Auto-Alias)
         if: inputs.build_type == 'release-apk' || inputs.build_type == 'aab'
         working-directory: builder
         run: |
+          # Keystore se alias nikalna taaki koi error na aaye
+          ALIAS=$(keytool -list -v -keystore android/app/release.keystore -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep "Alias name:" | awk '{print $3}')
+          echo "Found Alias: $ALIAS"
+          
+          # key.properties file banana
+          echo "storeFile=release.keystore" > android/key.properties
+          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" >> android/key.properties
+          echo "keyAlias=$ALIAS" >> android/key.properties
+          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
+          
+          # build.gradle me signing add karna
           node -e "
             const fs = require('fs');
             const p = 'android/app/build.gradle';
             let s = fs.readFileSync(p, 'utf8');
             if (!s.includes('signingConfigs')) {
-              s = s.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            storeFile file(\"release.keystore\")\n            storePassword \"${{ secrets.KEYSTORE_PASSWORD }}\"\n            keyAlias \"${{ secrets.KEY_ALIAS }}\"\n            keyPassword \"${{ secrets.KEY_PASSWORD }}\"\n        }\n    }');
+              s = s.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            storeFile file('release.keystore')\n            storePassword System.getenv(\"KS_PASS\")\n            keyAlias System.getenv(\"KS_ALIAS\")\n            keyPassword System.getenv(\"KS_KEY_PASS\")\n        }\n    }');
               s = s.replace(/buildTypes\s*\{[\s\S]*?release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
               fs.writeFileSync(p, s);
             }
@@ -197,13 +209,20 @@ jobs:
 
       - name: Build APK / AAB
         working-directory: builder/android
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           if [ "${{ inputs.build_type }}" = "aab" ]; then
+            echo "Building Release AAB..."
             ./gradlew bundleRelease --no-daemon --stacktrace
           elif [ "${{ inputs.build_type }}" = "release-apk" ]; then
+            echo "Building Signed Release APK..."
             ./gradlew assembleRelease --no-daemon --stacktrace
           else
+            echo "Building Debug APK..."
             ./gradlew assembleDebug --no-daemon --stacktrace
           fi
 
