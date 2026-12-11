@@ -83,7 +83,6 @@ jobs:
 
           cd builder/www
           
-          # Flatten single directory if index.html is inside it
           DIRS=$(find . -mindepth 1 -maxdepth 1 -type d | wc -l)
           if [ "$DIRS" -eq 1 ] && [ ! -f "index.html" ]; then
             FOLDER=$(find . -mindepth 1 -maxdepth 1 -type d)
@@ -92,7 +91,6 @@ jobs:
             rmdir $FOLDER
           fi
 
-          # Ensure index.html exists (Auto-rename HTML file)
           if [ ! -f "index.html" ]; then
             HTML_FILE=$(find . -maxdepth 1 -name "*.html" | head -n 1)
             if [ -n "$HTML_FILE" ]; then
@@ -181,31 +179,49 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > builder/android/app/release.keystore
 
-      - name: Configure Signing (Auto-Alias)
+      - name: Configure Signing (Auto-Alias Fix)
         if: inputs.build_type == 'release-apk' || inputs.build_type == 'aab'
         working-directory: builder
         run: |
-          # Keystore se alias nikalna taaki koi error na aaye
-          ALIAS=$(keytool -list -v -keystore android/app/release.keystore -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep "Alias name:" | awk '{print $3}')
-          echo "Found Alias: $ALIAS"
+          # Alias extract karo safely
+          ALIAS=$(keytool -list -v -keystore android/app/release.keystore -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep "Alias name:" | head -n 1 | cut -d':' -f2 | xargs)
+          echo "Found Alias: '$ALIAS'"
           
-          # key.properties file banana
+          # key.properties banao
           echo "storeFile=release.keystore" > android/key.properties
           echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" >> android/key.properties
           echo "keyAlias=$ALIAS" >> android/key.properties
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
           
-          # build.gradle me signing add karna
-          node -e "
-            const fs = require('fs');
-            const p = 'android/app/build.gradle';
-            let s = fs.readFileSync(p, 'utf8');
-            if (!s.includes('signingConfigs')) {
-              s = s.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            storeFile file('release.keystore')\n            storePassword System.getenv(\"KS_PASS\")\n            keyAlias System.getenv(\"KS_ALIAS\")\n            keyPassword System.getenv(\"KS_KEY_PASS\")\n        }\n    }');
-              s = s.replace(/buildTypes\s*\{[\s\S]*?release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
+          # Ek alag JS file banakar gradle patch karo (Taaki quote error na aaye)
+          cat << 'EOF' > patch_gradle.js
+          const fs = require('fs');
+          const p = 'android/app/build.gradle';
+          let s = fs.readFileSync(p, 'utf8');
+          if (!s.includes('signingConfigs')) {
+              s = s.replace(/android\s*\{/, `android {
+              signingConfigs {
+                  release {
+                      storeFile file('release.keystore')
+                      storePassword System.getenv("KS_PASS")
+                      keyAlias System.getenv("KS_ALIAS")
+                      keyPassword System.getenv("KS_KEY_PASS")
+                  }
+              }
+          `);
+              s = s.replace(/buildTypes\s*\{[\s\S]*?release\s*\{/, `buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+          `);
               fs.writeFileSync(p, s);
-            }
-          "
+              console.log('Patched build.gradle successfully.');
+          } else {
+              console.log('signingConfigs already exists.');
+          }
+          EOF
+          
+          node patch_gradle.js
+          rm patch_gradle.js
 
       - name: Build APK / AAB
         working-directory: builder/android
