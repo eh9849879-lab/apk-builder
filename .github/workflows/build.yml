@@ -179,72 +179,39 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > builder/android/app/release.keystore
 
-      - name: Configure Signing (Auto-Alias Fix)
+      - name: Configure Signing
         if: inputs.build_type == 'release-apk' || inputs.build_type == 'aab'
         working-directory: builder
         run: |
-          # Alias extract karo seedha keystore file se
           ALIAS=$(keytool -list -v -keystore android/app/release.keystore -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep "Alias name:" | head -n 1 | cut -d':' -f2 | xargs)
           echo "Found Alias from Keystore: '$ALIAS'"
           
-          if [ -z "$ALIAS" ]; then
-            echo "::error::Could not extract alias from keystore!"
-            exit 1
-          fi
-          
-          # key.properties file banao
           echo "storeFile=release.keystore" > android/key.properties
           echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" >> android/key.properties
           echo "keyAlias=$ALIAS" >> android/key.properties
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
           
-          # Gradle patch script
-          cat << 'EOF' > patch_gradle.js
-          const fs = require('fs');
-          const p = 'android/app/build.gradle';
-          let s = fs.readFileSync(p, 'utf8');
-          
-          if (!s.includes('signingConfigs')) {
-              // Read key.properties in gradle
+          node -e "
+            const fs = require('fs');
+            const p = 'android/app/build.gradle';
+            let s = fs.readFileSync(p, 'utf8');
+            
+            if (!s.includes('signingConfigs')) {
               if (!s.includes('keystoreProperties')) {
-                  s = s.replace(/apply plugin: 'com.android.application'/, `apply plugin: 'com.android.application'
-
-def keystoreProperties = new Properties()
-def keystorePropertiesFile = rootProject.file('key.properties')
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
-`);
+                const props = \"apply plugin: 'com.android.application'\\n\\ndef keystoreProperties = new Properties()\\n\\ndef keystorePropertiesFile = rootProject.file('key.properties')\\n\\nif (keystorePropertiesFile.exists()) {\\n    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\\n}\\n\";
+                s = s.replace(/apply plugin: 'com.android.application'/, props);
               }
               
-              // Add signingConfigs
-              s = s.replace(/android\s*\{/, `android {
-    signingConfigs {
-        release {
-            if (keystorePropertiesFile.exists()) {
-                storeFile file(keystoreProperties['storeFile'])
-                storePassword keystoreProperties['storePassword']
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-            }
-        }
-    }
-`);
+              const sign = \"android {\\n    signingConfigs {\\n        release {\\n            if (keystorePropertiesFile.exists()) {\\n                storeFile file(keystoreProperties['storeFile'])\\n                storePassword keystoreProperties['storePassword']\\n                keyAlias keystoreProperties['keyAlias']\\n                keyPassword keystoreProperties['keyPassword']\\n            }\\n        }\\n    }\\n\";
+              s = s.replace(/android\\s*\\{/, sign);
               
-              // Apply to release buildType
-              s = s.replace(/buildTypes\s*\{[\s\S]*?release\s*\{/, `buildTypes {
-        release {
-            signingConfig signingConfigs.release
-`);
+              const bt = \"buildTypes {\\n        release {\\n            signingConfig signingConfigs.release\\n\";
+              s = s.replace(/buildTypes\\s*\\{[\\s\\S]*?release\\s*\\{/, bt);
+              
               fs.writeFileSync(p, s);
               console.log('Patched build.gradle successfully.');
-          } else {
-              console.log('signingConfigs already exists.');
-          }
-          EOF
-          
-          node patch_gradle.js
-          rm patch_gradle.js
+            }
+          "
 
       - name: Build APK / AAB
         working-directory: builder/android
