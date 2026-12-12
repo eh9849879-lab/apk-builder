@@ -1,10 +1,11 @@
 {
-  "appName": "InnocentSaiko qq",
-  "packageName": "com.innocentsaiko.app1aa2",
-  "versionCode": 1,
-  "versionName": "1.0.0",
+  "appName": "Ainnocent ",
+  "packageName": "com.innocentsaiko.saiko",
+  "versionCode": 111,
+  "versionName": "1.0.00",
   "permissions": [
-    "INTERNET"
-  ],
-  "hasIcon": false
+    "INTERNET",
+    "CAMERA",
+    "RECORD_AUDIO"
+  ]
 }
