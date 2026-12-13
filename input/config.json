@@ -1,10 +1,11 @@
 {
-  "appName": "InnocentSaiko qq",
-  "packageName": "com.innocentsaiko.app1aa2",
-  "versionCode": 1,
+  "appName": "Social Saiko",
+  "packageName": "com.innocentsaiko.ap",
+  "versionCode": 12,
   "versionName": "1.0.0",
   "permissions": [
-    "INTERNET"
-  ],
-  "hasIcon": false
+    "INTERNET",
+    "CAMERA",
+    "RECORD_AUDIO"
+  ]
 }
